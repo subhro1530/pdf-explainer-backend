@@ -38,18 +38,24 @@ const corsOptions = {
 
     const allowedOrigins = [
       process.env.FRONTEND_URL,
+      process.env.FRONTEND_URL?.replace(/\/$/, ""), // Remove trailing slash
       "http://localhost:3000",
       "http://localhost:5173",
       "http://127.0.0.1:3000",
       "http://127.0.0.1:5173",
+      "https://pdfexplainer-ssaha.vercel.app",
     ].filter(Boolean);
 
-    if (
-      allowedOrigins.includes(origin) ||
-      process.env.NODE_ENV === "development"
-    ) {
+    // Check if origin matches any allowed origin (with or without trailing slash)
+    const normalizedOrigin = origin.replace(/\/$/, "");
+    const isAllowed = allowedOrigins.some(
+      (allowed) => allowed.replace(/\/$/, "") === normalizedOrigin
+    );
+
+    if (isAllowed || process.env.NODE_ENV === "development") {
       callback(null, true);
     } else {
+      console.log("CORS blocked origin:", origin);
       callback(new Error("Not allowed by CORS"));
     }
   },
@@ -78,7 +84,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// API routes
+// API routes (with /api prefix)
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/bookmarks", bookmarkRoutes);
@@ -87,6 +93,26 @@ app.use("/api/explain", explainRoutes);
 app.use("/api/pdf", pdfRoutes);
 app.use("/api/feedback", feedbackRoutes);
 app.use("/api/admin", adminRoutes);
+
+// Also mount routes without /api prefix for flexibility
+app.use("/auth", authRoutes);
+app.use("/users", userRoutes);
+app.use("/bookmarks", bookmarkRoutes);
+app.use("/subscriptions", subscriptionRoutes);
+app.use("/explain", explainRoutes);
+app.use("/pdf", pdfRoutes);
+app.use("/feedback", feedbackRoutes);
+app.use("/admin", adminRoutes);
+
+// Health check endpoints
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    ok: true,
+    status: "healthy",
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || "development",
+  });
+});
 
 // Root endpoint
 app.get("/", (req, res) => {
