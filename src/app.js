@@ -49,7 +49,7 @@ const corsOptions = {
     // Check if origin matches any allowed origin (with or without trailing slash)
     const normalizedOrigin = origin.replace(/\/$/, "");
     const isAllowed = allowedOrigins.some(
-      (allowed) => allowed.replace(/\/$/, "") === normalizedOrigin
+      (allowed) => allowed.replace(/\/$/, "") === normalizedOrigin,
     );
 
     if (isAllowed || process.env.NODE_ENV === "development") {
